@@ -1,0 +1,6 @@
+{
+  "name": "Personal Brand Content OS — The Content Engine",
+  "description": "System Operacyjny Kontentu dla twórców, ekspertów i liderów: Ekstraktor Notatek, Multi-Playground (Karuzele PDF/PNG, Wideo/Teleprompter, LinkedIn, X Thread), Planer i Pętla Uczenia Algorytmicznego.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
