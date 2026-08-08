@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import { sessionMiddleware } from './server/session';
 import { getCredentialStore } from './server/credentialStore';
@@ -25,6 +26,22 @@ app.use(sessionMiddleware);
 
 const PORT = Number(process.env.PORT) || 3000;
 const credentialStore = getCredentialStore();
+
+if (!process.env.CREDENTIAL_ENCRYPTION_KEY) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error(
+      '[server] CREDENTIAL_ENCRYPTION_KEY is not set. BYOK key storage will fail on every request until it is configured (see docs/CLOUD_RUN_DEPLOYMENT.md).'
+    );
+  } else {
+    // Local dev convenience only: generates a key that dies with this
+    // process, so any BYOK key you add during this run becomes
+    // undecryptable after a restart. Never do this in production.
+    process.env.CREDENTIAL_ENCRYPTION_KEY = crypto.randomBytes(32).toString('base64');
+    console.warn(
+      '[server] CREDENTIAL_ENCRYPTION_KEY was not set — generated an ephemeral dev-only key. BYOK keys saved this run will not survive a restart. Set CREDENTIAL_ENCRYPTION_KEY yourself for a stable local key.'
+    );
+  }
+}
 
 app.use(createAccountsRoutes(credentialStore));
 app.use(createSocialRoutes(credentialStore));
@@ -310,6 +327,16 @@ async function setupServer() {
       res.sendFile(path.join(staticDir, 'index.html'));
     });
   }
+
+  // Last-resort safety net: must be registered after every route/middleware
+  // above. Any error forwarded via next(err) — including from asyncHandler —
+  // lands here as a normal 500 response instead of crashing the process and
+  // taking every other in-flight request down with it.
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('[server] Unhandled request error:', err instanceof Error ? err.stack ?? err.message : err);
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'INTERNAL_ERROR' });
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Content OS Server running on http://0.0.0.0:${PORT}`);

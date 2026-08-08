@@ -1,4 +1,5 @@
 import express from 'express';
+import { asyncHandler } from './asyncHandler';
 import type { CredentialStore } from './credentialStore';
 import type { SocialConnectionRecord, SocialProvider } from './credentialTypes';
 
@@ -88,7 +89,7 @@ export function createSocialRoutes(store: CredentialStore) {
     return res.json({ url: helperUrl, provider, configured: false, redirectUri });
   });
 
-  router.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
+  router.get(['/auth/callback', '/auth/callback/'], asyncHandler(async (req, res) => {
     const { code, state, provider: queryProvider, setup_required } = req.query;
 
     let provider = (queryProvider as string) || 'linkedin';
@@ -192,23 +193,23 @@ export function createSocialRoutes(store: CredentialStore) {
       </body>
     </html>
   `);
-  });
+  }));
 
-  router.get('/api/social/connections', async (req, res) => {
+  router.get('/api/social/connections', asyncHandler(async (req, res) => {
     const connections = await store.listSocialConnections(req.userId);
     return res.json({ connections });
-  });
+  }));
 
-  router.post('/api/social/disconnect', async (req, res) => {
+  router.post('/api/social/disconnect', asyncHandler(async (req, res) => {
     const { provider } = req.body;
     if (provider) {
       await store.removeSocialConnection(req.userId, provider);
     }
     const connections = await store.listSocialConnections(req.userId);
     return res.json({ success: true, connections });
-  });
+  }));
 
-  router.post('/api/social/direct-connect', async (req, res) => {
+  router.post('/api/social/direct-connect', asyncHandler(async (req, res) => {
     const { provider, username, displayName } = req.body;
     if (!provider || !username) {
       return res.status(400).json({ error: 'Brak dostawcy lub nazwy użytkownika' });
@@ -227,7 +228,7 @@ export function createSocialRoutes(store: CredentialStore) {
     await store.upsertSocialConnection(account);
     const connections = await store.listSocialConnections(req.userId);
     return res.json({ success: true, account, connections });
-  });
+  }));
 
   return router;
 }
