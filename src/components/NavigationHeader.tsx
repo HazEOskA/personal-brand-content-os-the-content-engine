@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Cpu, Layers, Calendar, BarChart3, ShieldCheck, Plus } from 'lucide-react';
+import { Sparkles, Cpu, Layers, Calendar, BarChart3, ShieldCheck, Plus, KeyRound } from 'lucide-react';
 
 export type ActiveTab = 'vault' | 'extractor' | 'playground' | 'planner' | 'analytics';
 
@@ -7,6 +7,7 @@ interface NavigationHeaderProps {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
   onNewNoteClick: () => void;
+  onAccountsClick: () => void;
   contentCount: number;
 }
 
@@ -14,6 +15,7 @@ export const NavigationHeader: React.FC<NavigationHeaderProps> = ({
   activeTab,
   setActiveTab,
   onNewNoteClick,
+  onAccountsClick,
   contentCount
 }) => {
   return (
@@ -109,7 +111,15 @@ export const NavigationHeader: React.FC<NavigationHeaderProps> = ({
           </nav>
 
           {/* Quick Action CTA */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={onAccountsClick}
+              className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold px-3.5 py-1.5 rounded-lg text-xs transition-all"
+            >
+              <KeyRound className="w-4 h-4 text-cyan-400" />
+              <span className="hidden sm:inline">Konta</span>
+            </button>
+
             <button
               onClick={onNewNoteClick}
               className="flex items-center space-x-1.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-semibold px-3.5 py-1.5 rounded-lg text-xs transition-all shadow-lg shadow-cyan-500/20 active:scale-95"
