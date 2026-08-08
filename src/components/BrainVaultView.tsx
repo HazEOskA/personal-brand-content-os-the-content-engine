@@ -89,17 +89,26 @@ export const BrainVaultView: React.FC<BrainVaultViewProps> = ({
 
   const handleConnectOAuth = async (provider: string) => {
     setLoadingProvider(provider);
+    // Open synchronously (same tick as the click) then navigate once the
+    // URL is known — opening after an await gets silently popup-blocked
+    // in Safari/Chrome because it's no longer a direct user gesture.
+    const popup = window.open('about:blank', `oauth_${provider}`, 'width=600,height=750,scrollbars=yes');
+    if (!popup) {
+      alert('Przeglądarka zablokowała wyskakujące okno OAuth. Zezwól na pop-upy dla tej strony.');
+      setLoadingProvider(null);
+      return;
+    }
     try {
       const res = await fetch(`/api/auth/${provider}/url`);
       const data = await res.json();
       if (data.url) {
-        const popup = window.open(data.url, `oauth_${provider}`, 'width=600,height=750,scrollbars=yes');
-        if (!popup) {
-          alert('Przeglądarka zablokowała wyskakujące okno OAuth. Zezwól na pop-upy dla tej strony.');
-        }
+        popup.location.href = data.url;
+      } else {
+        popup.close();
       }
     } catch (err) {
       console.error('Błąd połączenia OAuth:', err);
+      popup.close();
     } finally {
       setLoadingProvider(null);
     }

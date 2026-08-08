@@ -60,11 +60,22 @@ export async function redirectToLinkedInOAuth(): Promise<void> {
 
 /**
  * Opens LinkedIn OAuth in a popup window for seamless flow in SPAs.
+ * Opens the popup synchronously (before any await) so it stays tied to the
+ * user's click — opening it after awaiting getLinkedInAuthUrl() gets
+ * silently blocked by Safari/Chrome popup blockers.
  */
 export async function openLinkedInOAuthPopup(): Promise<Window | null> {
-  const authUrl = await getLinkedInAuthUrl();
-  if (typeof window !== 'undefined') {
-    return window.open(authUrl, 'oauth_linkedin', 'width=600,height=750,scrollbars=yes');
+  if (typeof window === 'undefined') return null;
+
+  const popup = window.open('about:blank', 'oauth_linkedin', 'width=600,height=750,scrollbars=yes');
+  if (!popup) return null;
+
+  try {
+    const authUrl = await getLinkedInAuthUrl();
+    popup.location.href = authUrl;
+    return popup;
+  } catch (err) {
+    popup.close();
+    throw err;
   }
-  return null;
 }

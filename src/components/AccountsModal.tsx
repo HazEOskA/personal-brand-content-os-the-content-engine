@@ -139,14 +139,26 @@ export const AccountsModal: React.FC<AccountsModalProps> = ({ isOpen, onClose })
 
   const handleConnectSocial = async (providerId: string) => {
     setConnectingProvider(providerId);
+    // Open the popup synchronously, in the same tick as the click, then
+    // navigate it once we have the URL. Opening it after an `await` loses
+    // the "direct user gesture" that Safari/Chrome require and gets
+    // silently blocked — no error, the popup just never appears.
+    const popup = window.open('about:blank', `oauth_${providerId}`, 'width=600,height=750,scrollbars=yes');
+    if (!popup) {
+      alert('Przeglądarka zablokowała wyskakujące okno OAuth. Zezwól na pop-upy dla tej strony.');
+      setConnectingProvider(null);
+      return;
+    }
     try {
       const { url } = await getSocialAuthUrl(providerId);
       if (url) {
-        const popup = window.open(url, `oauth_${providerId}`, 'width=600,height=750,scrollbars=yes');
-        if (!popup) alert('Przeglądarka zablokowała wyskakujące okno OAuth. Zezwól na pop-upy dla tej strony.');
+        popup.location.href = url;
+      } else {
+        popup.close();
       }
     } catch (err) {
       console.error('Błąd łączenia konta społecznościowego:', err);
+      popup.close();
     } finally {
       setConnectingProvider(null);
     }
